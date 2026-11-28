@@ -5,6 +5,8 @@
 #      que fica disponível para download na página da execução (artefato).
 #   2. Quando chega uma tag que começa com "v" (ex.: v0.1.0): além disso,
 #      publica uma Release no GitHub com o arquivo LoboGuaraDoPIX.apk anexado.
+#   3. Pelo botão "Run workflow" da aba Actions, informando uma versão
+#      (ex.: v0.2.0): faz o mesmo que o item 2, criando a tag sozinho.
 
 name: CI
 
@@ -15,6 +17,11 @@ on:
     tags: ["v*"]       # e em tags de versão, como v0.1.0
   pull_request:        # pull requests abertos para o repositório
   workflow_dispatch:   # botão "Run workflow" na aba Actions, para rodar à mão
+    inputs:
+      versao:
+        description: "Versão para publicar como Release (ex.: v0.2.0). Deixe vazio só para testar e gerar o APK."
+        required: false
+        default: ""
 
 jobs:
   # ---------------------------------------------------------------------------
@@ -78,12 +85,12 @@ jobs:
           retention-days: 30
 
   # ---------------------------------------------------------------------------
-  # Job 2: publicação da Release (só em tags v*)
+  # Job 2: publicação da Release (tag v* ou botão com versão preenchida)
   # ---------------------------------------------------------------------------
   release:
     name: Publicar Release
     needs: testes-e-apk                         # só roda se o job 1 passou
-    if: startsWith(github.ref, 'refs/tags/v')   # só em tags v*
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.versao != ''
     runs-on: ubuntu-24.04
     permissions:
       contents: write   # permissão para criar a Release no repositório
@@ -95,16 +102,25 @@ jobs:
         with:
           name: LoboGuaraDoPIX-apk
 
-      # Cria a Release com o nome da tag e anexa o APK com o nome exato
-      # LoboGuaraDoPIX.apk. Assim o link fixo
-      # .../releases/latest/download/LoboGuaraDoPIX.apk sempre aponta para a
-      # versão mais recente. O "gh" é a linha de comando do GitHub, que já vem
-      # instalada na máquina; o token é gerado automaticamente a cada execução.
+      # Cria a Release e anexa o APK com o nome exato LoboGuaraDoPIX.apk.
+      # Assim o link fixo .../releases/latest/download/LoboGuaraDoPIX.apk
+      # sempre aponta para a versão mais recente.
+      # A versão vem da tag enviada ou, no botão, do campo "versao". Com
+      # --target, se a tag ainda não existe, o GitHub a cria no commit que
+      # acabou de ser testado. O "gh" é a linha de comando do GitHub, que já
+      # vem instalada na máquina; o token é gerado automaticamente a cada execução.
       - name: Criar a Release com o APK
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSAO: ${{ inputs.versao || github.ref_name }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" LoboGuaraDoPIX.apk \
+          # Aceita só nomes no formato vX.Y.Z, como v0.1.0
+          if ! [[ "${VERSAO}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "Versão inválida: '${VERSAO}'. Use o formato v0.1.0."
+            exit 1
+          fi
+          gh release create "${VERSAO}" LoboGuaraDoPIX.apk \
             --repo "${GITHUB_REPOSITORY}" \
-            --title "Lobo-Guará do PIX ${GITHUB_REF_NAME}" \
+            --target "${GITHUB_SHA}" \
+            --title "Lobo-Guará do PIX ${VERSAO}" \
             --generate-notes
