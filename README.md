@@ -100,14 +100,17 @@ O pipeline fica em [`.github/workflows/ci.yml`](.github/workflows/ci.yml) e roda
 2. roda os testes automáticos com os bots (`-- --bots`); se algo falhar, para aqui;
 3. gera e assina o APK com `ferramentas/construir_apk.sh` e o guarda como artefato da execução (aba **Actions**, por 30 dias).
 
-Quando recebe uma tag de versão (`v0.1.0`, `v0.2.0`...), publica também uma **Release** com o arquivo `LoboGuaraDoPIX.apk`. O link [`releases/latest/download/LoboGuaraDoPIX.apk`](https://github.com/Zoimmn/-Lobo-Guar-do-PIX/releases/latest/download/LoboGuaraDoPIX.apk) sempre baixa a versão mais recente. Para lançar uma versão nova:
+Quando recebe uma tag de versão (`v0.1.0`, `v0.2.0`...), publica também uma **Release** com o arquivo `LoboGuaraDoPIX.apk`. O link [`releases/latest/download/LoboGuaraDoPIX.apk`](https://github.com/Zoimmn/-Lobo-Guar-do-PIX/releases/latest/download/LoboGuaraDoPIX.apk) sempre baixa a versão mais recente. Há dois jeitos de lançar uma versão nova (troque `v0.2.0` pelo número desejado e lembre de atualizar `version/name` e `version/code` em `export_presets.cfg`):
+
+* **Pelo site:** aba **Actions** > **CI** > **Run workflow**, escolha a branch `main`, preencha o campo da versão com `v0.2.0` e confirme. O pipeline testa, gera o APK, cria a tag e publica a Release.
+* **Pela linha de comando:**
 
 ```bash
-git tag v0.1.0
+git tag v0.2.0
 ```
 
 ```bash
-git push origin v0.1.0
+git push origin v0.2.0
 ```
 
 ## 🧩 Estrutura do projeto
