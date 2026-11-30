@@ -56,6 +56,9 @@ static func botao(texto: String, variacao: String = "BotaoPrimario",
 	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.custom_minimum_size = Vector2(0, 92)
 	b.focus_mode = Control.FOCUS_NONE
+	# PASS: o botão continua funcionando, mas o toque também chega à tela rolável.
+	# Se o dedo arrastar, a rolagem começa e o botão cancela o clique sozinho.
+	b.mouse_filter = Control.MOUSE_FILTER_PASS
 	if nome_icone != "":
 		b.icon = textura(nome_icone)
 		b.expand_icon = true
