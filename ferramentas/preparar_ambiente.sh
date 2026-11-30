@@ -39,21 +39,30 @@ if [ ! -f "${MODELOS}/android_release.apk" ]; then
 	rm -f /tmp/modelos.tpz
 fi
 
-# 3. Assinatura do APK, tela virtual e Java
-${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get update -qq
-${SUDO} env DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-	apksigner zipalign aapt xvfb default-jre-headless >/dev/null
+# 3. Ferramentas de assinatura do APK e Java.
+#    Se a variável ANDROID_HOME já aponta para um Android SDK de verdade e o
+#    Java está instalado (como nos servidores do GitHub), não há nada a
+#    instalar: o Godot usa esse SDK. Assim o pipeline não depende dos
+#    servidores de pacotes do Ubuntu, que às vezes ficam fora do ar.
+if [ -n "${ANDROID_HOME:-}" ] && ls "${ANDROID_HOME}"/build-tools/*/apksigner >/dev/null 2>&1 \
+	&& command -v java >/dev/null 2>&1; then
+	echo "Usando o Android SDK já instalado em ${ANDROID_HOME}"
+else
+	# Pacotes do Ubuntu: assinatura do APK, tela virtual e Java
+	APT="apt-get -qq -o Acquire::Retries=3"
+	${SUDO} env DEBIAN_FRONTEND=noninteractive ${APT} update
+	${SUDO} env DEBIAN_FRONTEND=noninteractive ${APT} install -y --no-install-recommends \
+		apksigner zipalign aapt xvfb default-jre-headless >/dev/null
 
-# 4. Pasta no formato de SDK que o Godot espera, para máquinas sem o Android
-#    SDK. O "adb" é só um marcador: ele serve para instalar direto no celular
-#    por cabo, o que não é usado aqui. Se a variável ANDROID_HOME já apontar
-#    para um SDK de verdade (como nos servidores do GitHub), ele é usado no lugar.
-SDK="/opt/android-sdk"
-${SUDO} mkdir -p "${SDK}/platform-tools" "${SDK}/build-tools/34.0.0"
-printf '#!/bin/sh\nexit 0\n' | ${SUDO} tee "${SDK}/platform-tools/adb" >/dev/null
-${SUDO} chmod +x "${SDK}/platform-tools/adb"
-${SUDO} ln -sf /usr/bin/apksigner "${SDK}/build-tools/34.0.0/apksigner"
-${SUDO} ln -sf /usr/bin/zipalign "${SDK}/build-tools/34.0.0/zipalign"
+	# 4. Pasta no formato de SDK que o Godot espera. O "adb" é só um marcador:
+	#    ele serve para instalar direto no celular por cabo, o que não é usado aqui.
+	SDK="/opt/android-sdk"
+	${SUDO} mkdir -p "${SDK}/platform-tools" "${SDK}/build-tools/34.0.0"
+	printf '#!/bin/sh\nexit 0\n' | ${SUDO} tee "${SDK}/platform-tools/adb" >/dev/null
+	${SUDO} chmod +x "${SDK}/platform-tools/adb"
+	${SUDO} ln -sf /usr/bin/apksigner "${SDK}/build-tools/34.0.0/apksigner"
+	${SUDO} ln -sf /usr/bin/zipalign "${SDK}/build-tools/34.0.0/zipalign"
+fi
 
 godot --headless --version
 echo "Ambiente pronto. Gere o APK com: bash ferramentas/construir_apk.sh"
