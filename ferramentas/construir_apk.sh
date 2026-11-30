@@ -49,5 +49,7 @@ echo "== Exportando o APK =="
 
 test -s "${SAIDA}" || { echo "ERRO: o APK não foi gerado."; exit 1; }
 echo "== Conferindo a assinatura =="
-apksigner verify --verbose "${SAIDA}" | grep -E '^Verifies|v2 scheme|v3 scheme'
+# Usa o apksigner do SDK (a versão mais nova que houver em build-tools).
+APKSIGNER="$(ls "${SDK}"/build-tools/*/apksigner | sort -V | tail -1)"
+"${APKSIGNER}" verify --verbose "${SAIDA}" | grep -E '^Verifies|v2 scheme|v3 scheme'
 ls -la "${SAIDA}"
