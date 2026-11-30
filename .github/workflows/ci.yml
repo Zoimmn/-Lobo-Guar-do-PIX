@@ -69,6 +69,15 @@ jobs:
       - name: Rodar os testes
         run: godot --headless --path . res://testes/testes.tscn -- --bots
 
+      # Teste de interface: confere que as abas roláveis deixam o toque passar
+      # pelos cartões e botões (senão o dedo não rola a tela no celular) e que
+      # a posição da rolagem não volta ao topo quando o dia passa. Precisa de
+      # uma tela, então roda numa tela virtual (xvfb) com renderização por CPU.
+      - name: Testar a rolagem das telas
+        run: |
+          sudo apt-get install -y --no-install-recommends xvfb libgl1-mesa-dri
+          xvfb-run -a -s "-screen 0 720x1280x24" godot --path . --rendering-driver opengl3 --resolution 720x1280 res://testes/teste_rolagem.tscn
+
       # Gera build/LoboGuaraDoPIX.apk, assina com a chave de depuração do
       # projeto e confere a assinatura com o apksigner.
       - name: Gerar o APK
